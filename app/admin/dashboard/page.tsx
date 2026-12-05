@@ -10,6 +10,7 @@ type Work = {
   title: string;
   group_id: string;
   is_published: boolean;
+  is_feedback_open: boolean;
 };
 
 type Group = {
@@ -24,11 +25,11 @@ export default function AdminDashboard() {
   const [works, setWorks] = useState<Work[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
   const [message, setMessage] = useState("");
+  const [updatingWorkId, setUpdatingWorkId] = useState("");
 
   useEffect(() => {
     async function loadDashboard() {
       try {
-        // 取得目前教師的登入 Token
         const {
           data: { session },
           error: sessionError,
@@ -39,7 +40,6 @@ export default function AdminDashboard() {
           return;
         }
 
-        // 向教師專用 API 取得資料
         const response = await fetch("/api/admin/dashboard", {
           method: "GET",
           headers: {
@@ -50,12 +50,12 @@ export default function AdminDashboard() {
         const result = await response.json();
 
         if (response.status === 401 || response.status === 403) {
-  setMessage(
-    `驗證失敗（${response.status}）：${result.error || "未知原因"}`
-  );
-  setLoading(false);
-  return;
-}
+          setMessage(
+            `驗證失敗（${response.status}）：${result.error || "未知原因"}`
+          );
+          setLoading(false);
+          return;
+        }
 
         if (!response.ok) {
           setMessage(result.error || "無法讀取管理資料。");
@@ -74,6 +74,69 @@ export default function AdminDashboard() {
 
     loadDashboard();
   }, [router]);
+
+  async function handleToggle(
+    work: Work,
+    field: "is_published" | "is_feedback_open"
+  ) {
+    setMessage("");
+    setUpdatingWorkId(work.id);
+
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session) {
+        router.replace("/admin");
+        return;
+      }
+
+      const newValue = !work[field];
+
+      const response = await fetch("/api/admin/works", {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          work_id: work.id,
+          [field]: newValue,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "設定更新失敗");
+      }
+
+      setWorks((currentWorks) =>
+        currentWorks.map((item) =>
+          item.id === work.id
+            ? { ...item, [field]: newValue }
+            : item
+        )
+      );
+
+      setMessage(
+        field === "is_published"
+          ? newValue
+            ? "作品已公開！"
+            : "作品已取消公開。"
+          : newValue
+            ? "已開放匿名回饋！"
+            : "已關閉匿名回饋。"
+      );
+    } catch (err) {
+      setMessage(
+        err instanceof Error ? err.message : "設定更新失敗"
+      );
+    } finally {
+      setUpdatingWorkId("");
+    }
+  }
 
   async function handleLogout() {
     await supabase.auth.signOut();
@@ -94,6 +157,8 @@ export default function AdminDashboard() {
         maxWidth: 1000,
         margin: "0 auto",
         padding: "40px 24px",
+        background: "#FAF9F6",
+        minHeight: "100vh",
       }}
     >
       <header
@@ -164,7 +229,7 @@ export default function AdminDashboard() {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
             gap: 20,
           }}
         >
@@ -183,14 +248,65 @@ export default function AdminDashboard() {
                   padding: 24,
                 }}
               >
-                <h3>第 {group.group_number} 組</h3>
+                <h3 style={{ color: "#263F60" }}>
+                  第 {group.group_number} 組
+                </h3>
 
                 {work ? (
                   <>
-                    <p>{work.title}</p>
+                    <p style={{ fontWeight: 600 }}>{work.title}</p>
+
                     <p style={{ color: "#778397", fontSize: 14 }}>
-                      {work.is_published ? "已公開" : "尚未公開"}
+                      作品狀態：{work.is_published ? "已公開" : "尚未公開"}
                     </p>
+
+                    <button
+                      onClick={() => handleToggle(work, "is_published")}
+                      disabled={updatingWorkId === work.id}
+                      style={{
+                        width: "100%",
+                        padding: 12,
+                        marginBottom: 12,
+                        border: "none",
+                        borderRadius: 8,
+                        background: work.is_published ? "#E8E8E8" : "#263F60",
+                        color: work.is_published ? "#444444" : "#FFFFFF",
+                        cursor: "pointer",
+                        fontWeight: 700,
+                      }}
+                    >
+                      {updatingWorkId === work.id
+                        ? "更新中..."
+                        : work.is_published
+                          ? "取消公開"
+                          : "公開作品"}
+                    </button>
+
+                    <p style={{ color: "#778397", fontSize: 14 }}>
+                      回饋狀態：
+                      {work.is_feedback_open ? "開放中" : "已關閉"}
+                    </p>
+
+                    <button
+                      onClick={() => handleToggle(work, "is_feedback_open")}
+                      disabled={updatingWorkId === work.id}
+                      style={{
+                        width: "100%",
+                        padding: 12,
+                        border: "1px solid #D8DDE5",
+                        borderRadius: 8,
+                        background: work.is_feedback_open ? "#FCE8D5" : "#FFFFFF",
+                        color: "#263F60",
+                        cursor: "pointer",
+                        fontWeight: 700,
+                      }}
+                    >
+                      {updatingWorkId === work.id
+                        ? "更新中..."
+                        : work.is_feedback_open
+                          ? "關閉匿名回饋"
+                          : "開放匿名回饋"}
+                    </button>
                   </>
                 ) : (
                   <p style={{ color: "#778397" }}>尚未建立作品</p>
@@ -202,7 +318,9 @@ export default function AdminDashboard() {
       </section>
 
       {message && (
-        <p style={{ color: "#C0392B", marginTop: 24 }}>{message}</p>
+        <p style={{ color: "#228B62", marginTop: 24, fontWeight: 600 }}>
+          {message}
+        </p>
       )}
     </main>
   );
