@@ -247,9 +247,3 @@ export default function SubmitPage() {
     </main>
   );
 }
-
-        </p>
-      </section>
-    </main>
-  );
-}
