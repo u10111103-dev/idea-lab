@@ -85,7 +85,7 @@ export async function GET(request: Request) {
     // 讀取所有作品
     const { data: works, error: workError } = await supabase
       .from("works")
-      .select("id, title, group_id, is_published");
+      .select("id, title, group_id, is_published, is_feedback_open");
 
     if (workError) {
       return NextResponse.json(
