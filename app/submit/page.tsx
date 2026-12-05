@@ -15,7 +15,9 @@ export default function SubmitPage() {
   const [problem, setProblem] = useState("");
   const [solution, setSolution] = useState("");
   const [loadingGroups, setLoadingGroups] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
 
   useEffect(() => {
     async function loadGroups() {
@@ -39,6 +41,49 @@ export default function SubmitPage() {
 
     loadGroups();
   }, []);
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError("");
+    setMessage("");
+
+    if (!group || !title.trim() || !problem.trim() || !solution.trim()) {
+      setError("請完整填寫所有作品資料。");
+      return;
+    }
+
+    setSubmitting(true);
+
+    try {
+      const response = await fetch("/api/student/works", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          group_id: group,
+          title,
+          problem_description: problem,
+          solution_description: solution,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "作品提交失敗");
+      }
+
+      setMessage("作品已成功儲存！");
+
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "提交時發生錯誤，請稍後再試"
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   return (
     <main
@@ -78,92 +123,131 @@ export default function SubmitPage() {
       >
         <h2 style={{ color: "#263F60" }}>作品資料</h2>
 
-        <label>選擇組別</label>
-        <select
-          value={group}
-          onChange={(e) => setGroup(e.target.value)}
-          disabled={loadingGroups || !!error}
-          style={{
-            display: "block",
-            width: "100%",
-            padding: 12,
-            margin: "8px 0 24px",
-            border: "1px solid #D8DDE5",
-            borderRadius: 8,
-          }}
-        >
-          <option value="">
-            {loadingGroups ? "正在讀取組別..." : "請選擇組別"}
-          </option>
-
-          {groups.map((item) => (
-            <option key={item.id} value={item.id}>
-              第 {item.group_number} 組
+        <form onSubmit={handleSubmit}>
+          <label>選擇組別</label>
+          <select
+            value={group}
+            onChange={(e) => setGroup(e.target.value)}
+            disabled={loadingGroups || !!error || submitting}
+            required
+            style={{
+              display: "block",
+              width: "100%",
+              padding: 12,
+              margin: "8px 0 24px",
+              border: "1px solid #D8DDE5",
+              borderRadius: 8,
+            }}
+          >
+            <option value="">
+              {loadingGroups ? "正在讀取組別..." : "請選擇組別"}
             </option>
-          ))}
-        </select>
 
-        {error && (
-          <p style={{ color: "#C0392B" }}>
-            {error}
-          </p>
-        )}
+            {groups.map((item) => (
+              <option key={item.id} value={item.id}>
+                第 {item.group_number} 組
+              </option>
+            ))}
+          </select>
 
-        <label>作品名稱</label>
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="請為你們的解方取一個名稱"
-          maxLength={100}
-          style={{
-            display: "block",
-            width: "100%",
-            padding: 12,
-            margin: "8px 0 24px",
-            border: "1px solid #D8DDE5",
-            borderRadius: 8,
-            boxSizing: "border-box",
-          }}
-        />
+          <label>作品名稱</label>
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="請為你們的解方取一個名稱"
+            maxLength={100}
+            required
+            disabled={submitting}
+            style={{
+              display: "block",
+              width: "100%",
+              padding: 12,
+              margin: "8px 0 24px",
+              border: "1px solid #D8DDE5",
+              borderRadius: 8,
+              boxSizing: "border-box",
+            }}
+          />
 
-        <label>我們想解決的問題</label>
-        <textarea
-          value={problem}
-          onChange={(e) => setProblem(e.target.value)}
-          placeholder="請描述你們觀察到的問題..."
-          rows={4}
-          maxLength={2000}
-          style={{
-            display: "block",
-            width: "100%",
-            padding: 12,
-            margin: "8px 0 24px",
-            border: "1px solid #D8DDE5",
-            borderRadius: 8,
-            boxSizing: "border-box",
-          }}
-        />
+          <label>我們想解決的問題</label>
+          <textarea
+            value={problem}
+            onChange={(e) => setProblem(e.target.value)}
+            placeholder="請描述你們觀察到的問題..."
+            rows={4}
+            maxLength={2000}
+            required
+            disabled={submitting}
+            style={{
+              display: "block",
+              width: "100%",
+              padding: 12,
+              margin: "8px 0 24px",
+              border: "1px solid #D8DDE5",
+              borderRadius: 8,
+              boxSizing: "border-box",
+            }}
+          />
 
-        <label>我們提出的解決方案</label>
-        <textarea
-          value={solution}
-          onChange={(e) => setSolution(e.target.value)}
-          placeholder="請說明你們的創意解方..."
-          rows={5}
-          maxLength={2000}
-          style={{
-            display: "block",
-            width: "100%",
-            padding: 12,
-            margin: "8px 0 24px",
-            border: "1px solid #D8DDE5",
-            borderRadius: 8,
-            boxSizing: "border-box",
-          }}
-        />
+          <label>我們提出的解決方案</label>
+          <textarea
+            value={solution}
+            onChange={(e) => setSolution(e.target.value)}
+            placeholder="請說明你們的創意解方..."
+            rows={5}
+            maxLength={2000}
+            required
+            disabled={submitting}
+            style={{
+              display: "block",
+              width: "100%",
+              padding: 12,
+              margin: "8px 0 24px",
+              border: "1px solid #D8DDE5",
+              borderRadius: 8,
+              boxSizing: "border-box",
+            }}
+          />
 
-        <p style={{ color: "#778397", fontSize: 13 }}>
-          完成資料填寫後，即可提交作品。
+          {error && (
+            <p style={{ color: "#C0392B" }}>
+              {error}
+            </p>
+          )}
+
+          {message && (
+            <p style={{ color: "#228B62", fontWeight: 700 }}>
+              {message}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={submitting || loadingGroups || !!error}
+            style={{
+              width: "100%",
+              padding: 14,
+              background: submitting ? "#9AA5B1" : "#263F60",
+              color: "#FFFFFF",
+              border: "none",
+              borderRadius: 8,
+              fontSize: 16,
+              fontWeight: 700,
+              cursor: submitting ? "not-allowed" : "pointer",
+            }}
+          >
+            {submitting ? "正在提交..." : "提交作品"}
+          </button>
+        </form>
+
+        <p style={{ color: "#778397", fontSize: 13, marginTop: 20 }}>
+          提交後，同組再次提交將更新原有作品。
+        </p>
+      </section>
+    </main>
+  );
+}
+
         </p>
       </section>
     </main>
