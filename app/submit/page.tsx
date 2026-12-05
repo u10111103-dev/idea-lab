@@ -14,8 +14,11 @@ export default function SubmitPage() {
   const [title, setTitle] = useState("");
   const [problem, setProblem] = useState("");
   const [solution, setSolution] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+
   const [loadingGroups, setLoadingGroups] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
@@ -52,6 +55,20 @@ export default function SubmitPage() {
       return;
     }
 
+    if (file) {
+      const allowedTypes = ["video/mp4", "image/gif"];
+
+      if (!allowedTypes.includes(file.type)) {
+        setError("目前只接受 MP4 或 GIF 格式。");
+        return;
+      }
+
+      if (file.size > 50 * 1024 * 1024) {
+        setError("檔案大小不可超過 50 MB。");
+        return;
+      }
+    }
+
     setSubmitting(true);
 
     try {
@@ -71,17 +88,41 @@ export default function SubmitPage() {
       const result = await response.json();
 
       if (!response.ok || !result.success) {
-        throw new Error(result.error || "作品提交失敗");
+        throw new Error(result.error || "作品儲存失敗");
       }
 
-      setMessage("作品已成功儲存！");
+      if (file) {
+        setUploading(true);
 
+        const formData = new FormData();
+        formData.append("group_id", group);
+        formData.append("file", file);
+
+        const uploadResponse = await fetch("/api/student/media", {
+          method: "POST",
+          body: formData,
+        });
+
+        const uploadResult = await uploadResponse.json();
+
+        if (!uploadResponse.ok || !uploadResult.success) {
+          throw new Error(
+            uploadResult.error || "媒體檔案上傳失敗"
+          );
+        }
+
+        setMessage("作品資料與媒體檔案都已成功儲存！");
+        setFile(null);
+      } else {
+        setMessage("作品資料已成功儲存！");
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "提交時發生錯誤，請稍後再試"
       );
     } finally {
       setSubmitting(false);
+      setUploading(false);
     }
   }
 
@@ -209,6 +250,38 @@ export default function SubmitPage() {
             }}
           />
 
+          <div style={{ marginBottom: 24 }}>
+            <label style={{ display: "block", fontWeight: 600 }}>
+              上傳作品影片或 GIF
+            </label>
+
+            <p style={{ color: "#778397", fontSize: 13 }}>
+              支援 MP4、GIF，單一檔案不可超過 50 MB。
+            </p>
+
+            <input
+              type="file"
+              accept="video/mp4,image/gif,.mp4,.gif"
+              disabled={submitting}
+              onChange={(e) => {
+                const selectedFile = e.target.files?.[0] || null;
+                setFile(selectedFile);
+              }}
+              style={{
+                display: "block",
+                width: "100%",
+                marginTop: 12,
+              }}
+            />
+
+            {file && (
+              <p style={{ color: "#263F60", fontSize: 13 }}>
+                已選擇：{file.name}（
+                {(file.size / 1024 / 1024).toFixed(2)} MB）
+              </p>
+            )}
+          </div>
+
           {error && (
             <p style={{ color: "#C0392B" }}>
               {error}
@@ -218,6 +291,12 @@ export default function SubmitPage() {
           {message && (
             <p style={{ color: "#228B62", fontWeight: 700 }}>
               {message}
+            </p>
+          )}
+
+          {uploading && (
+            <p style={{ color: "#D58B42" }}>
+              正在上傳媒體檔案，請稍候……
             </p>
           )}
 
@@ -236,7 +315,11 @@ export default function SubmitPage() {
               cursor: submitting ? "not-allowed" : "pointer",
             }}
           >
-            {submitting ? "正在提交..." : "提交作品"}
+            {submitting
+              ? uploading
+                ? "正在上傳檔案..."
+                : "正在儲存作品..."
+              : "提交作品"}
           </button>
         </form>
 
