@@ -1,3 +1,6 @@
+
+import { supabase } from "./lib/supabase";
+
 const groups = [
   { number: 1, color: "#FCE8D5", icon: "💡" },
   { number: 2, color: "#DCE9F5", icon: "🎨" },
@@ -5,7 +8,11 @@ const groups = [
   { number: 4, color: "#F3E3EC", icon: "✨" },
 ];
 
-export default function Home() {
+export default async function Home() {
+  const { data: works, error } = await supabase
+    .from("works")
+    .select("id, title");
+
   return (
     <main style={{ maxWidth: 1000, margin: "0 auto", padding: "48px 24px" }}>
       <header style={{ textAlign: "center", marginBottom: 56 }}>
@@ -17,9 +24,7 @@ export default function Home() {
           創意解方實驗室
         </h1>
 
-        <p style={{ fontSize: 18, color: "#778397" }}>
-          IDEA LAB
-        </p>
+        <p style={{ fontSize: 18, color: "#778397" }}>IDEA LAB</p>
 
         <p style={{ lineHeight: 1.9, marginTop: 28 }}>
           從發現問題開始，透過創意發想與設計思考，
@@ -36,6 +41,16 @@ export default function Home() {
         <p style={{ color: "#778397", marginBottom: 28 }}>
           點選小組卡片，觀看作品並留下你的想法。
         </p>
+
+        {error ? (
+          <p style={{ color: "#C0392B" }}>
+            資料庫連線測試失敗，請檢查 Supabase 設定。
+          </p>
+        ) : (
+          <p style={{ color: "#39845A", marginBottom: 20 }}>
+            ✓ 資料庫連線成功，目前共有 {works?.length ?? 0} 件作品。
+          </p>
+        )}
 
         <div
           style={{
