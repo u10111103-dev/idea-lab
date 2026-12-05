@@ -55,19 +55,19 @@ export async function GET(request: Request) {
       .eq("user_id", userData.user.id)
       .maybeSingle();
 
-   if (adminError) {
-  return NextResponse.json(
-    { error: `管理者資料查詢失敗：${adminError.message}` },
-    { status: 500 }
-  );
-}
+    if (adminError) {
+      return NextResponse.json(
+        { error: `管理者資料查詢失敗：${adminError.message}` },
+        { status: 500 }
+      );
+    }
 
-if (!admin) {
-  return NextResponse.json(
-    { error: "資料庫中找不到此帳號的教師管理紀錄" },
-    { status: 403 }
-  );
-}
+    if (!admin) {
+      return NextResponse.json(
+        { error: "資料庫中找不到此帳號的教師管理紀錄" },
+        { status: 403 }
+      );
+    }
 
     // 讀取四個小組
     const { data: groups, error: groupError } = await supabase
@@ -75,11 +75,12 @@ if (!admin) {
       .select("id, group_number")
       .order("group_number");
 
-   if (groupError) {
-  return NextResponse.json(
-    { error: `無法讀取小組資料：${groupError.message}` },
-    { status: 500 }
-
+    if (groupError) {
+      return NextResponse.json(
+        { error: `無法讀取小組資料：${groupError.message}` },
+        { status: 500 }
+      );
+    }
 
     // 讀取所有作品
     const { data: works, error: workError } = await supabase
@@ -88,7 +89,7 @@ if (!admin) {
 
     if (workError) {
       return NextResponse.json(
-        { error: "無法讀取作品資料" },
+        { error: `無法讀取作品資料：${workError.message}` },
         { status: 500 }
       );
     }
