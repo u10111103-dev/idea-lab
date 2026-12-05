@@ -75,10 +75,12 @@ if (!admin) {
       .select("id, group_number")
       .order("group_number");
 
-    if (groupError) {
-      return NextResponse.json(
-        { error: "無法讀取小組資料" },
-        { status: 500 }
+   if (groupError) {
+  return NextResponse.json(
+    { error: `無法讀取小組資料：${groupError.message}` },
+    { status: 500 }
+  );
+}
       );
     }
 
