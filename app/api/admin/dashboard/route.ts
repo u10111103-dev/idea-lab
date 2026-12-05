@@ -79,10 +79,7 @@ if (!admin) {
   return NextResponse.json(
     { error: `無法讀取小組資料：${groupError.message}` },
     { status: 500 }
-  );
-}
-      );
-    }
+
 
     // 讀取所有作品
     const { data: works, error: workError } = await supabase
