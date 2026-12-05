@@ -39,8 +39,7 @@ export default function AdminLoginPage() {
       return;
     }
 
-    setMessage("教師身分驗證成功！登入功能已完成。");
-    setLoading(false);
+   window.location.href = "/admin/dashboard";
   }
 
   return (
