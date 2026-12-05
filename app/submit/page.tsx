@@ -1,13 +1,44 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+type Group = {
+  id: string;
+  group_number: number;
+};
 
 export default function SubmitPage() {
+  const [groups, setGroups] = useState<Group[]>([]);
   const [group, setGroup] = useState("");
   const [title, setTitle] = useState("");
   const [problem, setProblem] = useState("");
   const [solution, setSolution] = useState("");
+  const [loadingGroups, setLoadingGroups] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function loadGroups() {
+      try {
+        const response = await fetch("/api/student/groups");
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(result.error || "無法讀取組別資料");
+        }
+
+        setGroups(result.groups);
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "讀取組別時發生錯誤"
+        );
+      } finally {
+        setLoadingGroups(false);
+      }
+    }
+
+    loadGroups();
+  }, []);
 
   return (
     <main
@@ -51,6 +82,7 @@ export default function SubmitPage() {
         <select
           value={group}
           onChange={(e) => setGroup(e.target.value)}
+          disabled={loadingGroups || !!error}
           style={{
             display: "block",
             width: "100%",
@@ -60,12 +92,22 @@ export default function SubmitPage() {
             borderRadius: 8,
           }}
         >
-          <option value="">請選擇組別</option>
-          <option value="1">第 1 組</option>
-          <option value="2">第 2 組</option>
-          <option value="3">第 3 組</option>
-          <option value="4">第 4 組</option>
+          <option value="">
+            {loadingGroups ? "正在讀取組別..." : "請選擇組別"}
+          </option>
+
+          {groups.map((item) => (
+            <option key={item.id} value={item.id}>
+              第 {item.group_number} 組
+            </option>
+          ))}
         </select>
+
+        {error && (
+          <p style={{ color: "#C0392B" }}>
+            {error}
+          </p>
+        )}
 
         <label>作品名稱</label>
         <input
