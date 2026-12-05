@@ -50,10 +50,12 @@ export default function AdminDashboard() {
         const result = await response.json();
 
         if (response.status === 401 || response.status === 403) {
-          await supabase.auth.signOut();
-          router.replace("/admin");
-          return;
-        }
+  setMessage(
+    `驗證失敗（${response.status}）：${result.error || "未知原因"}`
+  );
+  setLoading(false);
+  return;
+}
 
         if (!response.ok) {
           setMessage(result.error || "無法讀取管理資料。");
