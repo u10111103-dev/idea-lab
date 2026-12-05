@@ -55,12 +55,19 @@ export async function GET(request: Request) {
       .eq("user_id", userData.user.id)
       .maybeSingle();
 
-    if (adminError || !admin) {
-      return NextResponse.json(
-        { error: "沒有教師管理權限" },
-        { status: 403 }
-      );
-    }
+   if (adminError) {
+  return NextResponse.json(
+    { error: `管理者資料查詢失敗：${adminError.message}` },
+    { status: 500 }
+  );
+}
+
+if (!admin) {
+  return NextResponse.json(
+    { error: "資料庫中找不到此帳號的教師管理紀錄" },
+    { status: 403 }
+  );
+}
 
     // 讀取四個小組
     const { data: groups, error: groupError } = await supabase
