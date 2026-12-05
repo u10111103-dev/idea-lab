@@ -19,6 +19,7 @@ type Group = {
 
 export default function AdminDashboard() {
   const router = useRouter();
+
   const [loading, setLoading] = useState(true);
   const [works, setWorks] = useState<Work[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
@@ -26,46 +27,44 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     async function loadDashboard() {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      try {
+        // 取得目前教師的登入 Token
+        const {
+          data: { session },
+          error: sessionError,
+        } = await supabase.auth.getSession();
 
-      if (!user) {
-        router.replace("/admin");
-        return;
-      }
+        if (sessionError || !session) {
+          router.replace("/admin");
+          return;
+        }
 
-      const { data: admin, error: adminError } = await supabase
-        .from("admin_users")
-        .select("user_id")
-        .eq("user_id", user.id)
-        .maybeSingle();
+        // 向教師專用 API 取得資料
+        const response = await fetch("/api/admin/dashboard", {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+          },
+        });
 
-      if (adminError || !admin) {
-        await supabase.auth.signOut();
-        router.replace("/admin");
-        return;
-      }
+        const result = await response.json();
 
-      const { data: groupData, error: groupError } = await supabase
-        .from("groups")
-        .select("id, group_number")
-        .order("group_number");
+        if (response.status === 401 || response.status === 403) {
+          await supabase.auth.signOut();
+          router.replace("/admin");
+          return;
+        }
 
-      if (groupError) {
-        setMessage("無法讀取小組資料，請稍後再試。");
-      } else {
-        setGroups(groupData ?? []);
-      }
+        if (!response.ok) {
+          setMessage(result.error || "無法讀取管理資料。");
+          setLoading(false);
+          return;
+        }
 
-      const { data: workData, error: workError } = await supabase
-        .from("works")
-        .select("id, title, group_id, is_published");
-
-      if (workError) {
-        setMessage("無法讀取作品資料，請稍後再試。");
-      } else {
-        setWorks(workData ?? []);
+        setGroups(result.groups ?? []);
+        setWorks(result.works ?? []);
+      } catch {
+        setMessage("連線發生問題，請重新整理頁面。");
       }
 
       setLoading(false);
@@ -139,35 +138,17 @@ export default function AdminDashboard() {
           marginBottom: 40,
         }}
       >
-        <div
-          style={{
-            padding: 24,
-            background: "#FCE8D5",
-            borderRadius: 16,
-          }}
-        >
+        <div style={{ padding: 24, background: "#FCE8D5", borderRadius: 16 }}>
           <p>小組數量</p>
           <h2 style={{ fontSize: 36 }}>{groups.length}</h2>
         </div>
 
-        <div
-          style={{
-            padding: 24,
-            background: "#DCE9F5",
-            borderRadius: 16,
-          }}
-        >
+        <div style={{ padding: 24, background: "#DCE9F5", borderRadius: 16 }}>
           <p>作品總數</p>
           <h2 style={{ fontSize: 36 }}>{works.length}</h2>
         </div>
 
-        <div
-          style={{
-            padding: 24,
-            background: "#E4EEDC",
-            borderRadius: 16,
-          }}
-        >
+        <div style={{ padding: 24, background: "#E4EEDC", borderRadius: 16 }}>
           <p>已公開作品</p>
           <h2 style={{ fontSize: 36 }}>{publishedCount}</h2>
         </div>
