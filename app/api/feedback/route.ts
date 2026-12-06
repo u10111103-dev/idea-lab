@@ -64,7 +64,7 @@ export async function POST(request: Request) {
 
     if (workError) {
       return NextResponse.json(
-        { error: "無法確認作品狀態" },
+        { error: `無法確認作品狀態：${workError.message}` },
         { status: 500 }
       );
     }
@@ -94,7 +94,7 @@ export async function POST(request: Request) {
 
     if (insertError) {
       return NextResponse.json(
-        { error: "回饋提交失敗，請稍後再試" },
+        { error: `資料庫錯誤：${insertError.message}` },
         { status: 500 }
       );
     }
@@ -103,9 +103,12 @@ export async function POST(request: Request) {
       { success: true, message: "回饋提交成功" },
       { status: 201 }
     );
-  } catch {
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "未知錯誤";
+
     return NextResponse.json(
-      { error: "伺服器發生錯誤，請稍後再試" },
+      { error: `伺服器發生錯誤：${message}` },
       { status: 500 }
     );
   }
