@@ -18,12 +18,26 @@ type Group = {
   group_number: number;
 };
 
+type Feedback = {
+  id: string;
+  work_id: string;
+  title: string;
+  group_number: number | null;
+  strength: string;
+  improvement: string;
+  alternative: string;
+  created_at: string;
+};
+
 export default function AdminDashboard() {
   const router = useRouter();
 
   const [loading, setLoading] = useState(true);
   const [works, setWorks] = useState<Work[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
+  const [feedbackList, setFeedbackList] = useState<Feedback[]>([]);
+  const [feedbackError, setFeedbackError] = useState("");
+  const [selectedGroup, setSelectedGroup] = useState("all");
   const [message, setMessage] = useState("");
   const [updatingWorkId, setUpdatingWorkId] = useState("");
 
@@ -40,11 +54,13 @@ export default function AdminDashboard() {
           return;
         }
 
+        const headers = {
+          Authorization: `Bearer ${session.access_token}`,
+        };
+
         const response = await fetch("/api/admin/dashboard", {
           method: "GET",
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-          },
+          headers,
         });
 
         const result = await response.json();
@@ -65,6 +81,21 @@ export default function AdminDashboard() {
 
         setGroups(result.groups ?? []);
         setWorks(result.works ?? []);
+
+        const feedbackResponse = await fetch("/api/admin/feedback", {
+          method: "GET",
+          headers,
+        });
+
+        const feedbackResult = await feedbackResponse.json();
+
+        if (!feedbackResponse.ok || !feedbackResult.success) {
+          setFeedbackError(
+            feedbackResult.error || "無法讀取匿名回饋。"
+          );
+        } else {
+          setFeedbackList(feedbackResult.feedback ?? []);
+        }
       } catch {
         setMessage("連線發生問題，請重新整理頁面。");
       }
@@ -151,6 +182,13 @@ export default function AdminDashboard() {
     (work) => work.is_published
   ).length;
 
+  const filteredFeedback =
+    selectedGroup === "all"
+      ? feedbackList
+      : feedbackList.filter(
+          (item) => String(item.group_number) === selectedGroup
+        );
+
   return (
     <main
       style={{
@@ -219,9 +257,14 @@ export default function AdminDashboard() {
           <p>已公開作品</p>
           <h2 style={{ fontSize: 36 }}>{publishedCount}</h2>
         </div>
+
+        <div style={{ padding: 24, background: "#F3E5F5", borderRadius: 16 }}>
+          <p>收到匿名回饋</p>
+          <h2 style={{ fontSize: 36 }}>{feedbackList.length}</h2>
+        </div>
       </section>
 
-      <section>
+      <section style={{ marginBottom: 48 }}>
         <h2 style={{ color: "#263F60", marginBottom: 20 }}>
           小組作品管理
         </h2>
@@ -315,6 +358,143 @@ export default function AdminDashboard() {
             );
           })}
         </div>
+      </section>
+
+      <section>
+        <h2 style={{ color: "#263F60", marginBottom: 8 }}>
+          匿名回饋管理
+        </h2>
+
+        <p style={{ color: "#778397", marginBottom: 20 }}>
+          查看同學對各組作品的回饋內容，所有回饋皆不顯示提交者身分。
+        </p>
+
+        <div
+          style={{
+            background: "#FFFFFF",
+            border: "1px solid #EAE6DE",
+            borderRadius: 12,
+            padding: 20,
+            marginBottom: 20,
+          }}
+        >
+          <label
+            htmlFor="groupFilter"
+            style={{
+              display: "block",
+              marginBottom: 8,
+              fontWeight: 700,
+              color: "#263F60",
+            }}
+          >
+            篩選小組
+          </label>
+
+          <select
+            id="groupFilter"
+            value={selectedGroup}
+            onChange={(event) => setSelectedGroup(event.target.value)}
+            style={{
+              width: "100%",
+              maxWidth: 300,
+              padding: 12,
+              border: "1px solid #D8DDE5",
+              borderRadius: 8,
+              background: "#FFFFFF",
+              fontSize: 16,
+            }}
+          >
+            <option value="all">全部小組</option>
+            <option value="1">第一組</option>
+            <option value="2">第二組</option>
+            <option value="3">第三組</option>
+            <option value="4">第四組</option>
+          </select>
+
+          <p style={{ color: "#778397", marginTop: 12, marginBottom: 0 }}>
+            目前顯示 {filteredFeedback.length} 筆回饋
+          </p>
+        </div>
+
+        {feedbackError ? (
+          <p style={{ color: "#B42318", background: "#FDECEC", padding: 16, borderRadius: 8 }}>
+            {feedbackError}
+          </p>
+        ) : filteredFeedback.length === 0 ? (
+          <div
+            style={{
+              background: "#FFFFFF",
+              borderRadius: 12,
+              padding: 32,
+              textAlign: "center",
+              color: "#778397",
+            }}
+          >
+            目前沒有符合條件的匿名回饋。
+          </div>
+        ) : (
+          <div style={{ display: "grid", gap: 20 }}>
+            {filteredFeedback.map((item) => (
+              <article
+                key={item.id}
+                style={{
+                  background: "#FFFFFF",
+                  border: "1px solid #EAE6DE",
+                  borderRadius: 16,
+                  padding: 24,
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: 8,
+                    marginBottom: 16,
+                  }}
+                >
+                  <h3 style={{ color: "#263F60", margin: 0 }}>
+                    第 {item.group_number ?? "未知"} 組｜{item.title}
+                  </h3>
+
+                  <span style={{ color: "#778397", fontSize: 13 }}>
+                    {new Date(item.created_at).toLocaleString("zh-TW", {
+                      timeZone: "Asia/Taipei",
+                    })}
+                  </span>
+                </div>
+
+                <div style={{ marginBottom: 16 }}>
+                  <p style={{ color: "#D58B42", fontWeight: 700 }}>
+                    1. 最值得肯定的地方
+                  </p>
+                  <p style={{ lineHeight: 1.8, whiteSpace: "pre-wrap" }}>
+                    {item.strength}
+                  </p>
+                </div>
+
+                <div style={{ marginBottom: 16 }}>
+                  <p style={{ color: "#D58B42", fontWeight: 700 }}>
+                    2. 可以再改進的地方
+                  </p>
+                  <p style={{ lineHeight: 1.8, whiteSpace: "pre-wrap" }}>
+                    {item.improvement}
+                  </p>
+                </div>
+
+                <div>
+                  <p style={{ color: "#D58B42", fontWeight: 700 }}>
+                    3. 不同的解決方法
+                  </p>
+                  <p style={{ lineHeight: 1.8, whiteSpace: "pre-wrap" }}>
+                    {item.alternative}
+                  </p>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
       </section>
 
       {message && (
