@@ -30,7 +30,7 @@ export async function GET() {
     const { data: works, error: worksError } = await supabase
       .from("works")
       .select(
-        "id, group_id, title, problem_description, solution_description, video_path, updated_at"
+        "id, group_id, title, problem_description, solution_description, video_path, updated_at, is_published, is_feedback_open"
       )
       .eq("is_published", true)
       .order("updated_at", { ascending: false });
@@ -74,12 +74,14 @@ export async function GET() {
 
         return {
           id: work.id,
+          group_id: work.group_id,
           group_number: groupMap.get(work.group_id) ?? null,
           title: work.title,
           problem_description: work.problem_description,
           solution_description: work.solution_description,
           media_url: mediaUrl,
           updated_at: work.updated_at,
+          is_feedback_open: work.is_feedback_open,
         };
       })
     );
