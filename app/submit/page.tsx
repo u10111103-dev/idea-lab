@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { supabase } from "../lib/supabase";
 
 type Group = {
   id: string;
@@ -72,6 +73,7 @@ export default function SubmitPage() {
     setSubmitting(true);
 
     try {
+      // 1. 儲存作品文字資料
       const response = await fetch("/api/student/works", {
         method: "POST",
         headers: {
@@ -91,23 +93,68 @@ export default function SubmitPage() {
         throw new Error(result.error || "作品儲存失敗");
       }
 
+      // 2. 有選擇媒體檔案時，直接上傳至 Supabase
       if (file) {
         setUploading(true);
 
-        const formData = new FormData();
-        formData.append("group_id", group);
-        formData.append("file", file);
-
-        const uploadResponse = await fetch("/api/student/media", {
+        // 2-1. 向伺服器取得安全上傳憑證
+        const signedResponse = await fetch("/api/student/media", {
           method: "POST",
-          body: formData,
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            group_id: group,
+            file_type: file.type,
+            file_size: file.size,
+          }),
         });
 
-        const uploadResult = await uploadResponse.json();
+        const signedResult = await signedResponse.json();
 
-        if (!uploadResponse.ok || !uploadResult.success) {
+        if (!signedResponse.ok || !signedResult.success) {
           throw new Error(
-            uploadResult.error || "媒體檔案上傳失敗"
+            signedResult.error || "無法取得安全上傳連結"
+          );
+        }
+
+        // 2-2. 瀏覽器直接將檔案上傳至 Supabase Storage
+        const { error: uploadError } = await supabase.storage
+          .from("idea-lab-videos")
+          .uploadToSignedUrl(
+            signedResult.path,
+            signedResult.token,
+            file,
+            {
+              contentType: file.type,
+              upsert: false,
+            }
+          );
+
+        if (uploadError) {
+          throw new Error(`檔案上傳失敗：${uploadError.message}`);
+        }
+
+        // 2-3. 通知伺服器更新作品的媒體路徑
+        const completeResponse = await fetch(
+          "/api/student/media/complete",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              group_id: group,
+              file_path: signedResult.path,
+            }),
+          }
+        );
+
+        const completeResult = await completeResponse.json();
+
+        if (!completeResponse.ok || !completeResult.success) {
+          throw new Error(
+            completeResult.error || "媒體檔案已上傳，但作品資料更新失敗"
           );
         }
 
