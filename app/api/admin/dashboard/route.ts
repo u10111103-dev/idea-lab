@@ -16,7 +16,6 @@ export async function GET(request: Request) {
       );
     }
 
-    // 取得登入者的 Token
     const authorization = request.headers.get("authorization");
     const token = authorization?.startsWith("Bearer ")
       ? authorization.slice(7)
@@ -29,7 +28,6 @@ export async function GET(request: Request) {
       );
     }
 
-    // 建立伺服器端 Supabase Client
     const supabase = createClient(supabaseUrl, serviceRoleKey, {
       auth: {
         autoRefreshToken: false,
@@ -82,10 +80,12 @@ export async function GET(request: Request) {
       );
     }
 
-    // 讀取所有作品
+    // 讀取所有作品，包含影片儲存路徑
     const { data: works, error: workError } = await supabase
       .from("works")
-      .select("id, title, group_id, is_published, is_feedback_open");
+      .select(
+        "id, title, group_id, is_published, is_feedback_open, video_path"
+      );
 
     if (workError) {
       return NextResponse.json(
@@ -94,12 +94,49 @@ export async function GET(request: Request) {
       );
     }
 
+    // 為每個作品產生一小時有效的安全播放網址
+    const worksWithVideo = await Promise.all(
+      (works ?? []).map(async (work) => {
+        if (!work.video_path) {
+          return {
+            ...work,
+            video_url: null,
+          };
+        }
+
+        const { data: signedData, error: signedError } =
+          await supabase.storage
+            .from("idea-lab-videos")
+            .createSignedUrl(work.video_path, 3600);
+
+        if (signedError) {
+          console.error(
+            "影片網址產生失敗：",
+            work.id,
+            signedError.message
+          );
+
+          return {
+            ...work,
+            video_url: null,
+          };
+        }
+
+        return {
+          ...work,
+          video_url: signedData.signedUrl,
+        };
+      })
+    );
+
     return NextResponse.json({
       success: true,
       groups,
-      works,
+      works: worksWithVideo,
     });
-  } catch {
+  } catch (error) {
+    console.error("教師後台載入錯誤：", error);
+
     return NextResponse.json(
       { error: "伺服器發生錯誤" },
       { status: 500 }

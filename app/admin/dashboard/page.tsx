@@ -11,6 +11,8 @@ type Work = {
   group_id: string;
   is_published: boolean;
   is_feedback_open: boolean;
+  video_path: string | null;
+  video_url: string | null;
 };
 
 type Group = {
@@ -299,6 +301,67 @@ export default function AdminDashboard() {
                   <>
                     <p style={{ fontWeight: 600 }}>{work.title}</p>
 
+                    {/* 作品預覽 */}
+                    <div
+                      style={{
+                        margin: "16px 0",
+                        background: "#F4F5F7",
+                        borderRadius: 12,
+                        overflow: "hidden",
+                        minHeight: 120,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      {work.video_url ? (
+                        work.video_path?.toLowerCase().endsWith(".gif") ? (
+                          <img
+                            src={work.video_url}
+                            alt={`第 ${group.group_number} 組作品`}
+                            style={{
+                              display: "block",
+                              width: "100%",
+                              height: "auto",
+                              maxHeight: 400,
+                              objectFit: "contain",
+                            }}
+                          />
+                        ) : (
+                          <video
+                            key={work.video_url}
+                            controls
+                            playsInline
+                            preload="metadata"
+                            style={{
+                              display: "block",
+                              width: "100%",
+                              maxHeight: 400,
+                              background: "#000000",
+                            }}
+                          >
+                            <source
+                              src={work.video_url}
+                              type="video/mp4"
+                            />
+                            您的瀏覽器不支援影片播放。
+                          </video>
+                        )
+                      ) : (
+                        <p
+                          style={{
+                            color: "#778397",
+                            padding: 24,
+                            textAlign: "center",
+                          }}
+                        >
+                          {work.video_path
+                            ? "目前無法產生作品預覽，請重新整理頁面。"
+                            : "此作品尚未上傳影片或 GIF。"}
+                        </p>
+                      )}
+                    </div>
+
                     <p style={{ color: "#778397", fontSize: 14 }}>
                       作品狀態：{work.is_published ? "已公開" : "尚未公開"}
                     </p>
@@ -417,7 +480,14 @@ export default function AdminDashboard() {
         </div>
 
         {feedbackError ? (
-          <p style={{ color: "#B42318", background: "#FDECEC", padding: 16, borderRadius: 8 }}>
+          <p
+            style={{
+              color: "#B42318",
+              background: "#FDECEC",
+              padding: 16,
+              borderRadius: 8,
+            }}
+          >
             {feedbackError}
           </p>
         ) : filteredFeedback.length === 0 ? (
