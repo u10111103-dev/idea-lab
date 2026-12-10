@@ -3,6 +3,15 @@ import Link from "next/link";
 
 const features = [
   {
+    icon: "🎬",
+    title: "AI 影片生成",
+    description: "將小組提出的創意解方，轉化成一段精彩的影片",
+    detail: "CREATE YOUR VIDEO",
+    href: "/video-studio",
+    background: "#EDF3FA",
+    accent: "#54799F",
+  },
+  {
     icon: "📤",
     title: "上傳小組作品",
     description: "提交你們的創意解方與成果",
@@ -13,8 +22,8 @@ const features = [
   },
   {
     icon: "🎨",
-    title: "瀏覽小組作品",
-    description: "欣賞其他組的創意，探索不同解法",
+    title: "探索創意解方",
+    description: "欣賞各組影片與創意成果，探索不同的問題解決方式",
     detail: "EXPLORE IDEAS",
     href: "/gallery",
     background: "#F1F5EC",
@@ -22,9 +31,9 @@ const features = [
   },
   {
     icon: "💬",
-    title: "給予與接收回饋",
-    description: "提供建議，也看看其他組給你們的回饋",
-    detail: "SHARE FEEDBACK",
+    title: "查看作品回饋",
+    description: "看看其他組對你們作品提出的想法與建議",
+    detail: "VIEW FEEDBACK",
     href: "/feedback",
     background: "#F7EFF5",
     accent: "#A16D91",
