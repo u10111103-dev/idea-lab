@@ -365,6 +365,20 @@ export default function FeedbackPage() {
             </article>
           ))}
       </div>
+
+      {/* 返回首頁 */}
+      <div style={{ textAlign: "center", marginTop: 32 }}>
+        <a
+          href="/"
+          style={{
+            color: "#54799F",
+            textDecoration: "none",
+            fontWeight: 600,
+          }}
+        >
+          ← 返回創意解方實驗室首頁
+        </a>
+      </div>
     </main>
   );
 }
